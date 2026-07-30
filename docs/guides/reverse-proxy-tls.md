@@ -21,9 +21,15 @@ entry point; the panel itself never listens on 443:
    `vpn.example.com` and `you@example.com` with your domain and email:
 
    ```sh
-   docker compose -f docker-compose.nginx.yml run --rm -p 80:80 certbot \
+   docker compose -f docker-compose.nginx.yml run --rm -p 80:80 \
+     --entrypoint certbot certbot \
      certonly --standalone -d vpn.example.com --agree-tos -m you@example.com
    ```
+
+   The `--entrypoint certbot` part matters: the `certbot` service's normal
+   entrypoint is the background renewal loop, and `docker compose run`
+   appends your arguments to that loop instead of running them — without
+   the override the container just idles and no certificate is issued.
 
 3. Start the stack:
 

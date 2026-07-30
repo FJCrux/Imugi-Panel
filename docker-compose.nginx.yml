@@ -7,8 +7,11 @@
 # service name over the compose network and is the only HTTP entry point.
 # Only 80/443 (nginx) and the mieru proxy ports face the internet.
 #
-# First-run TLS bootstrap (nginx needs a certificate to start):
-#   docker compose -f docker-compose.nginx.yml run --rm -p 80:80 certbot \
+# First-run TLS bootstrap (nginx needs a certificate to start).
+# --entrypoint overrides this service's renewal-loop entrypoint; without it
+# the certonly arguments are appended to the loop and silently ignored:
+#   docker compose -f docker-compose.nginx.yml run --rm -p 80:80 \
+#     --entrypoint certbot certbot \
 #     certonly --standalone -d your.domain --agree-tos -m you@example.com
 # After that, the certbot service renews via webroot and nginx reloads itself
 # every 6h to pick up rotated certificates.
