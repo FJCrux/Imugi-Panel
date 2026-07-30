@@ -56,12 +56,15 @@ services:
       PANEL_DOMAIN: ${PANEL_DOMAIN:?set PANEL_DOMAIN in .env}
       PANEL_PORT: ${PANEL_PORT:-8686}
     volumes:
-      # *.template files are rendered with envsubst by the nginx image.
+      # *.template files are rendered with envsubst by the nginx image's
+      # entrypoint. NOTE: that only happens with the image's default command —
+      # do not override `command:` with a shell wrapper, or template rendering
+      # is silently skipped and nginx never listens on 443.
       - ./docker/nginx/templates:/etc/nginx/templates:ro
+      # Reloads nginx every 6h so renewed certificates are picked up.
+      - ./docker/nginx/entrypoint.d/90-cert-reload-loop.sh:/docker-entrypoint.d/90-cert-reload-loop.sh:ro
       - ./nginx-data/letsencrypt:/etc/letsencrypt:ro
       - ./nginx-data/webroot:/var/www/certbot:ro
-    # Reload periodically so renewed certificates are picked up.
-    command: /bin/sh -c "while :; do sleep 6h; nginx -s reload; done & nginx -g 'daemon off;'"
 
   certbot:
     image: certbot/certbot
