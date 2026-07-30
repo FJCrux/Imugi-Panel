@@ -42,12 +42,18 @@ type paddingConfig struct {
 	MaxEndPaddingLen    *int32 `json:"maxEndPaddingLen"`
 }
 
+type lowEntropyConfig struct {
+	Mode         string `json:"mode"`
+	MaskRotation string `json:"maskRotation"`
+}
+
 type trafficPatternConfig struct {
 	Seed        *int32            `json:"seed"`
 	UnlockAll   bool              `json:"unlockAll"`
 	TCPFragment tcpFragmentConfig `json:"tcpFragment"`
 	Nonce       nonceConfig       `json:"nonce"`
 	Padding     paddingConfig     `json:"padding"`
+	LowEntropy  lowEntropyConfig  `json:"lowEntropy"`
 }
 
 type advancedConfig struct {
@@ -83,6 +89,10 @@ func (s *Server) handleGetAdvanced(w http.ResponseWriter, r *http.Request) {
 				CustomHexStrings:    []string{},
 			},
 			Padding: paddingConfig{},
+			LowEntropy: lowEntropyConfig{
+				Mode:         cfg.GetTrafficPattern().GetLowEntropy().GetMode().String(),
+				MaskRotation: cfg.GetTrafficPattern().GetLowEntropy().GetMaskRotation().String(),
+			},
 		},
 	}
 	for k, v := range cfg.GetDns().GetHosts() {
@@ -237,8 +247,34 @@ func (t trafficPatternConfig) toProto() (*pb.TrafficPattern, error) {
 		}
 	}
 
+	lowEntropy, err := t.LowEntropy.toProto()
+	if err != nil {
+		return nil, err
+	}
+	out.LowEntropy = lowEntropy
+
 	if proto.Equal(out, &pb.TrafficPattern{}) {
 		return nil, nil
+	}
+	return out, nil
+}
+
+func (l lowEntropyConfig) toProto() (*pb.LowEntropyPattern, error) {
+	mode, ok := pb.LowEntropyMode_value[l.Mode]
+	if l.Mode != "" && !ok {
+		return nil, fmt.Errorf("invalid low entropy mode %q", l.Mode)
+	}
+	rotation, ok := pb.LowEntropyMaskRotation_value[l.MaskRotation]
+	if l.MaskRotation != "" && !ok {
+		return nil, fmt.Errorf("invalid low entropy mask rotation %q", l.MaskRotation)
+	}
+	if mode == 0 {
+		// Rotation is meaningless with low entropy disabled; drop the section.
+		return nil, nil
+	}
+	out := &pb.LowEntropyPattern{Mode: pb.LowEntropyMode(mode).Enum()}
+	if rotation != 0 {
+		out.MaskRotation = pb.LowEntropyMaskRotation(rotation).Enum()
 	}
 	return out, nil
 }

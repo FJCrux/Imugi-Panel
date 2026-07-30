@@ -33,6 +33,8 @@ func TestAdvancedToProtoRoundTrip(t *testing.T) {
 	req.TrafficPattern.Nonce.Type = "NONCE_TYPE_FIXED"
 	req.TrafficPattern.Nonce.CustomHexStrings = []string{"00010203"}
 	req.TrafficPattern.Padding.MaxEndPaddingLen = proto.Int32(100)
+	req.TrafficPattern.LowEntropy.Mode = "LOW_ENTROPY_MODE_48"
+	req.TrafficPattern.LowEntropy.MaskRotation = "LOW_ENTROPY_MASK_ROTATE_RIGHT_3"
 
 	dns, adv, tp, err := req.toProto()
 	if err != nil {
@@ -48,6 +50,23 @@ func TestAdvancedToProtoRoundTrip(t *testing.T) {
 		tp.GetNonce().GetType() != pb.NonceType_NONCE_TYPE_FIXED ||
 		tp.GetPadding().GetMaxEndPaddingLen() != 100 {
 		t.Errorf("traffic pattern mismatch: %v", tp)
+	}
+	if tp.GetLowEntropy().GetMode() != pb.LowEntropyMode_LOW_ENTROPY_MODE_48 ||
+		tp.GetLowEntropy().GetMaskRotation() != pb.LowEntropyMaskRotation_LOW_ENTROPY_MASK_ROTATE_RIGHT_3 {
+		t.Errorf("low entropy mismatch: %v", tp.GetLowEntropy())
+	}
+}
+
+func TestAdvancedLowEntropyOffDropsSection(t *testing.T) {
+	var req advancedConfig
+	req.TrafficPattern.LowEntropy.Mode = "LOW_ENTROPY_MODE_OFF"
+	req.TrafficPattern.LowEntropy.MaskRotation = "LOW_ENTROPY_MASK_ROTATE_LEFT_5"
+	_, _, tp, err := req.toProto()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tp != nil {
+		t.Errorf("expected nil traffic pattern when low entropy is off, got %v", tp)
 	}
 }
 
@@ -68,6 +87,11 @@ func TestAdvancedToProtoRejectsBadInput(t *testing.T) {
 			a.TrafficPattern.Nonce.CustomHexStrings = []string{"000102030405060708090a0b0c"}
 		},
 		func(a *advancedConfig) { a.TrafficPattern.Padding.MaxEndPaddingLen = proto.Int32(300) },
+		func(a *advancedConfig) { a.TrafficPattern.LowEntropy.Mode = "LOW_ENTROPY_MODE_ULTRA" },
+		func(a *advancedConfig) {
+			a.TrafficPattern.LowEntropy.Mode = "LOW_ENTROPY_MODE_32"
+			a.TrafficPattern.LowEntropy.MaskRotation = "LOW_ENTROPY_MASK_SPIN"
+		},
 	}
 	for i, mutate := range bad {
 		var req advancedConfig

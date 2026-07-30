@@ -202,12 +202,18 @@ export interface PaddingConfig {
   maxEndPaddingLen: number | null
 }
 
+export interface LowEntropyConfig {
+  mode: string
+  maskRotation: string
+}
+
 export interface TrafficPatternConfig {
   seed: number | null
   unlockAll: boolean
   tcpFragment: TCPFragmentConfig
   nonce: NonceConfig
   padding: PaddingConfig
+  lowEntropy: LowEntropyConfig
 }
 
 export interface AdvancedConfig {

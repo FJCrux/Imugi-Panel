@@ -29,6 +29,8 @@ const nonceMaxLen = ref<number | null>(null)
 const nonceHexes = ref<string[]>([])
 const padMiddle = ref<number | null>(null)
 const padEnd = ref<number | null>(null)
+const lowEntropyMode = ref('LOW_ENTROPY_MODE_OFF')
+const lowEntropyRotation = ref('LOW_ENTROPY_MASK_NO_ROTATION')
 
 const dualStackOptions = computed(() => [
   { label: t('advanced.dsUseFirst'), value: 'USE_FIRST_IP' },
@@ -44,6 +46,27 @@ const nonceTypeOptions = computed(() => [
   { label: t('advanced.noncePrintableSubset'), value: 'NONCE_TYPE_PRINTABLE_SUBSET' },
   { label: t('advanced.nonceFixed'), value: 'NONCE_TYPE_FIXED' },
 ])
+
+const lowEntropyModeOptions = computed(() => [
+  { label: t('advanced.lowEntropyOff'), value: 'LOW_ENTROPY_MODE_OFF' },
+  { label: t('advanced.lowEntropy32'), value: 'LOW_ENTROPY_MODE_32' },
+  { label: t('advanced.lowEntropy40'), value: 'LOW_ENTROPY_MODE_40' },
+  { label: t('advanced.lowEntropy48'), value: 'LOW_ENTROPY_MODE_48' },
+  { label: t('advanced.lowEntropy56'), value: 'LOW_ENTROPY_MODE_56' },
+])
+
+// The proto enum has 31 rotation values; expose the meaningful spread
+// (none + right 1-15 + left 1-15) generated instead of hand-listed.
+const lowEntropyRotationOptions = computed(() => {
+  const opts = [{ label: t('advanced.rotationNone'), value: 'LOW_ENTROPY_MASK_NO_ROTATION' }]
+  for (let i = 1; i <= 15; i++) {
+    opts.push({ label: t('advanced.rotateRight', { n: i }), value: `LOW_ENTROPY_MASK_ROTATE_RIGHT_${i}` })
+  }
+  for (let i = 1; i <= 15; i++) {
+    opts.push({ label: t('advanced.rotateLeft', { n: i }), value: `LOW_ENTROPY_MASK_ROTATE_LEFT_${i}` })
+  }
+  return opts
+})
 
 async function load() {
   loading.value = true
@@ -65,6 +88,8 @@ async function load() {
     nonceHexes.value = tp.nonce.customHexStrings ?? []
     padMiddle.value = tp.padding.maxMiddlePaddingLen
     padEnd.value = tp.padding.maxEndPaddingLen
+    lowEntropyMode.value = tp.lowEntropy?.mode || 'LOW_ENTROPY_MODE_OFF'
+    lowEntropyRotation.value = tp.lowEntropy?.maskRotation || 'LOW_ENTROPY_MASK_NO_ROTATION'
   } catch (e) {
     message.error(e instanceof ApiError ? e.message : t('advanced.loadFailed'))
   } finally {
@@ -93,6 +118,7 @@ async function save() {
         customHexStrings: nonceHexes.value.filter((h) => h.trim() !== ''),
       },
       padding: { maxMiddlePaddingLen: padMiddle.value, maxEndPaddingLen: padEnd.value },
+      lowEntropy: { mode: lowEntropyMode.value, maskRotation: lowEntropyRotation.value },
     },
   }
   try {
@@ -212,6 +238,22 @@ onMounted(load)
             <span>{{ t('advanced.padEnd') }}</span>
             <n-input-number v-model:value="padEnd" :min="0" :max="255" :placeholder="t('advanced.auto')" style="width: 110px" />
             <span>{{ t('advanced.bytes') }}</span>
+          </n-space>
+        </n-form-item>
+
+        <n-form-item>
+          <template #label>
+            <HelpLabel :label="t('advanced.lowEntropy')" :help="t('advanced.lowEntropyHelp')" />
+          </template>
+          <n-space vertical style="width: 100%">
+            <n-select v-model:value="lowEntropyMode" :options="lowEntropyModeOptions" style="width: 320px" />
+            <n-space v-if="lowEntropyMode !== 'LOW_ENTROPY_MODE_OFF'" align="center">
+              <HelpLabel :label="t('advanced.maskRotation')" :help="t('advanced.maskRotationHelp')" />
+              <n-select v-model:value="lowEntropyRotation" :options="lowEntropyRotationOptions" style="width: 260px" />
+            </n-space>
+            <n-alert v-if="lowEntropyMode !== 'LOW_ENTROPY_MODE_OFF'" type="warning" :show-icon="false">
+              {{ t('advanced.lowEntropyWarning') }}
+            </n-alert>
           </n-space>
         </n-form-item>
       </n-form>

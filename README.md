@@ -152,6 +152,9 @@ Then verify and rebuild:
 make test && make docker
 ```
 
+Which panel release pins which mieru version:
+[docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+
 ## Releases
 
 Pushing a `vX.Y.Z` tag builds and publishes the image (amd64 + arm64) to
