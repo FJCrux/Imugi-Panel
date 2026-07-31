@@ -199,7 +199,13 @@ func main() {
 	// Seed URL/path settings from the environment on first run; they are
 	// editable in Settings afterwards. Path changes take effect on restart.
 	seedSetting(st, "public_host", strings.TrimSpace(os.Getenv("PUBLIC_HOST")))
-	seedSetting(st, "panel_url", strings.TrimRight(os.Getenv("PANEL_URL"), "/"))
+	// PANEL_URL, when set, is the source of truth and overwrites the stored
+	// value each start (like PROXY_PORTS). A wrong stored panel_url locks the
+	// admin out via the Host guard with no way to fix it from the UI, so the
+	// env var must always win over a stale seed (#33).
+	if panelURL := strings.TrimRight(os.Getenv("PANEL_URL"), "/"); panelURL != "" {
+		_ = st.SetSetting("panel_url", panelURL)
+	}
 	seedSetting(st, "base_path", os.Getenv("PANEL_BASE_PATH"))
 	seedSetting(st, "share_path", os.Getenv("SHARE_PATH"))
 	seedSetting(st, "sub_path", os.Getenv("SUB_PATH"))
