@@ -45,6 +45,9 @@ jobs:
           images: ghcr.io/fjcrux/imugi-panel
           tags: |
             type=raw,value=latest
+            # Keep the raw git tag (v1.2.0) alongside the semver forms
+            # (1.2.0, 1.2): the release body tells people to pull by tag name.
+            type=raw,value=${{ github.ref_name }}
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
 
