@@ -64,8 +64,12 @@ func Build(p Params) (*Links, error) {
 		server.DomainName = proto.String(p.Host)
 	}
 
+	// Name the profile so imported configs are recognizable in clients
+	// (mierus:// carries it as the "profile" query param; mieru:// embeds
+	// the whole protobuf). "default" stays the active-profile key only.
+	profileName := fmt.Sprintf("%s@%s", p.Username, p.Host)
 	profile := &pb.ClientProfile{
-		ProfileName: proto.String("default"),
+		ProfileName: proto.String(profileName),
 		User: &pb.User{
 			Name:     proto.String(p.Username),
 			Password: proto.String(p.Password),
@@ -78,7 +82,7 @@ func Build(p Params) (*Links, error) {
 	}
 	cfg := &pb.ClientConfig{
 		Profiles:      []*pb.ClientProfile{profile},
-		ActiveProfile: proto.String("default"),
+		ActiveProfile: proto.String(profileName),
 		RpcPort:       proto.Int32(8964),
 		Socks5Port:    proto.Int32(1080),
 		LoggingLevel:  pb.LoggingLevel_INFO.Enum(),
