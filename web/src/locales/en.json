@@ -339,6 +339,13 @@
   "share": {
     "title": "Connect: {name}",
     "failed": "Failed to build share links",
+    "muxLabel": "Multiplexing",
+    "muxDefault": "Client default",
+    "muxOff": "Off",
+    "muxLow": "Low",
+    "muxMiddle": "Middle",
+    "muxHigh": "High",
+    "muxHelp": "How many logical connections share one underlying network connection in the user's app. Higher levels reuse connections more (fewer handshakes, less connection-pattern metadata for a censor to correlate) at the cost of head-of-line blocking under load; Off opens a new connection per stream. Applies to configs and links generated while it is selected — an existing subscription keeps the level it was created with until you rotate it. Leave 'Client default' (MIDDLE) unless you are debugging connection behavior.",
     "linkTab": "Link",
     "linkText": "Generate a link that expires, so you don't have to send raw credentials around. Anyone with the link can view this user's config until it expires.",
     "ttl15m": "15 minutes",

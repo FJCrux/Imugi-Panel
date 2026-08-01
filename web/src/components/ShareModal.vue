@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import QRCode from 'qrcode'
 import { api, ApiError } from '../api/client'
 import type { ShareLinks, ShareToken, SubscriptionStatus, SubscriptionToken } from '../api/client'
+import HelpLabel from './HelpLabel.vue'
 
 const props = defineProps<{ username: string }>()
 const emit = defineEmits<{ close: [] }>()
@@ -18,6 +19,17 @@ const linkCanvas = ref<HTMLCanvasElement | null>(null)
 const subCanvas = ref<HTMLCanvasElement | null>(null)
 const advCanvas = ref<HTMLCanvasElement | null>(null)
 const activeTab = ref('subscription')
+
+// Client-side multiplexing level baked into generated configs/links.
+// "" lets the client use its own default (MIDDLE).
+const muxLevel = ref('')
+const muxOptions = computed(() => [
+  { label: t('share.muxDefault'), value: '' },
+  { label: t('share.muxOff'), value: 'MULTIPLEXING_OFF' },
+  { label: t('share.muxLow'), value: 'MULTIPLEXING_LOW' },
+  { label: t('share.muxMiddle'), value: 'MULTIPLEXING_MIDDLE' },
+  { label: t('share.muxHigh'), value: 'MULTIPLEXING_HIGH' },
+])
 
 // Permanent subscription; the format targets a client family, not a URI
 // scheme: the same token URL serves Clash YAML or mieru link lists.
@@ -75,12 +87,18 @@ async function renderQRs() {
   }
 }
 
-onMounted(async () => {
+async function loadLinks() {
   try {
-    links.value = await api.get<ShareLinks>(`/api/users/${encodeURIComponent(props.username)}/share`)
+    const q = muxLevel.value ? `?multiplexing=${muxLevel.value}` : ''
+    links.value = await api.get<ShareLinks>(`/api/users/${encodeURIComponent(props.username)}/share${q}`)
+    error.value = ''
   } catch (e) {
     error.value = e instanceof ApiError ? e.message : t('share.failed')
   }
+}
+
+onMounted(async () => {
+  await loadLinks()
   try {
     const st = await api.get<SubscriptionStatus>(`/api/users/${encodeURIComponent(props.username)}/subscription`)
     if (st.exists && st.url) {
@@ -96,13 +114,19 @@ onMounted(async () => {
 })
 
 watch([activeTab, subFormat, advFormat], renderQRs)
+// Rebuild raw links with the chosen level; an existing subscription keeps its
+// stored level until rotated (the hint says so).
+watch(muxLevel, async () => {
+  await loadLinks()
+  await renderQRs()
+})
 
 async function generateLink() {
   generating.value = true
   try {
     const res = await api.post<ShareToken>(
       `/api/users/${encodeURIComponent(props.username)}/share-token`,
-      { ttlMinutes: ttlMinutes.value },
+      { ttlMinutes: ttlMinutes.value, multiplexing: muxLevel.value },
     )
     linkUrl.value = res.url
     linkExpiresAt.value = res.expiresAt
@@ -140,7 +164,8 @@ async function createSubscription() {
   subBusy.value = true
   try {
     const res = await api.post<SubscriptionToken>(
-      `/api/users/${encodeURIComponent(props.username)}/subscription`, {},
+      `/api/users/${encodeURIComponent(props.username)}/subscription`,
+      { multiplexing: muxLevel.value },
     )
     subUrl.value = res.url
     subCreatedAt.value = res.createdAt
@@ -189,7 +214,12 @@ function subActiveSince(): string {
 <template>
   <n-modal :show="true" preset="card" :title="t('share.title', { name: username })" style="width: 520px" @close="emit('close')" @mask-click="emit('close')">
     <n-alert v-if="error" type="warning" :show-icon="false">{{ error }}</n-alert>
-    <n-tabs v-else v-model:value="activeTab">
+    <template v-else>
+      <n-space align="center" justify="end" style="margin-bottom: 4px">
+        <HelpLabel :label="t('share.muxLabel')" :help="t('share.muxHelp')" />
+        <n-select v-model:value="muxLevel" :options="muxOptions" size="small" style="width: 150px" />
+      </n-space>
+      <n-tabs v-model:value="activeTab">
       <!-- Permanent subscription: the primary way to hand out access. -->
       <n-tab-pane name="subscription" :tab="t('share.subTab')">
         <n-space vertical align="center">
@@ -265,6 +295,7 @@ function subActiveSince(): string {
           </n-space>
         </n-space>
       </n-tab-pane>
-    </n-tabs>
+      </n-tabs>
+    </template>
   </n-modal>
 </template>
