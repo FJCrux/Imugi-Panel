@@ -53,7 +53,9 @@ ENV MITA_INSECURE_UDS=true \
     MITA_UDS_PATH=/var/run/mita/mita.sock
 
 EXPOSE 8686
-VOLUME ["/data", "/etc/mita"]
+# /var/lib/mita holds mita's periodic metrics dump (traffic counters, quota
+# state), reloaded on start — persist it or traffic resets on recreate.
+VOLUME ["/data", "/etc/mita", "/var/lib/mita"]
 
 # Works whether the panel serves HTTP or native TLS.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
