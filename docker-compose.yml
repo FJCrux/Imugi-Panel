@@ -41,6 +41,10 @@ services:
     volumes:
       - ./panel-data:/data
       - ./mita-config:/etc/mita
+      # mita dumps its traffic counters here (~10 min interval) and reloads
+      # them on start; without this mount, per-user traffic and quota state
+      # reset every time the container is recreated.
+      - ./mita-state:/var/lib/mita
       # Optional: drop your own geoip.dat files here (see docs).
       # - ./geoip:/data/geoip
 
