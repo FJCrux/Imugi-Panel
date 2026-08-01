@@ -10,7 +10,7 @@ ARG MITA_VERSION=v3.35.0
 # a multi-arch build (amd64 + arm64) needs no QEMU emulation.
 
 # 1. Build the Vue SPA.
-FROM --platform=$BUILDPLATFORM node:22-alpine AS web
+FROM --platform=$BUILDPLATFORM node:25-alpine AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
