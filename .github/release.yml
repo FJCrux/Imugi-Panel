@@ -1,0 +1,21 @@
+# Configuration for GitHub's auto-generated release notes
+# (the "What's Changed" section produced by generate_release_notes: true).
+# Notes are built from merged PRs, categorized by label. PRs labeled
+# "ignore-for-release" (e.g. dependabot noise batches) are dropped entirely.
+changelog:
+  exclude:
+    labels:
+      - ignore-for-release
+  categories:
+    - title: Security
+      labels: [security]
+    - title: Bug fixes
+      labels: [bug]
+    - title: New features
+      labels: [enhancement]
+    - title: Documentation
+      labels: [documentation]
+    - title: Dependencies
+      labels: [dependencies]
+    - title: Other changes
+      labels: ['*']
