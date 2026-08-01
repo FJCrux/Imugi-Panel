@@ -16,10 +16,15 @@ const passwordAlphabet = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456
 // Bootstrap ensures a panel admin account exists. On first run it uses
 // envUser/envPass when provided, otherwise generates credentials and
 // writes them to the log once (3x-ui style). Existing accounts are left
-// untouched.
+// untouched: silently overwriting the admin password from an env file on
+// every boot would be a worse surprise, so later changes happen in the
+// panel (a notice is logged when the env vars are set but ignored).
 func Bootstrap(st store.Store, envUser, envPass string) error {
 	_, _, err := st.Admin()
 	if err == nil {
+		if envUser != "" || envPass != "" {
+			log.Print("PANEL_ADMIN_USER/PANEL_ADMIN_PASSWORD are ignored: an admin account already exists; change credentials in the panel Settings")
+		}
 		return nil
 	}
 	if !errors.Is(err, store.ErrNotFound) {
