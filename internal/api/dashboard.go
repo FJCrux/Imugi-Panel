@@ -66,7 +66,9 @@ func (s *Server) hardeningWarnings(r *http.Request) []string {
 	if bp, _ := s.Store.Setting("base_path"); bp == "" {
 		w = append(w, "The panel is at the default root path. Set a secret base path in Settings to hide it from scanners.")
 	}
-	if s.PanelPort == "8686" {
+	// Behind a declared reverse proxy the internal port is not what's
+	// exposed, so the default-port hint would be noise.
+	if s.PanelPort == "8686" && !s.TrustProxy {
 		w = append(w, "The panel is on the default port 8686. Consider changing it or putting it behind a reverse proxy.")
 	}
 	if s.restartPending() {
